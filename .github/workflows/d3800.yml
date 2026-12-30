@@ -27,6 +27,7 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python run.py --help
+          python run.py --help > /dev/null
       - name: Verify all inputs and scoring
         run: .venv/bin/python check.py
       - name: Build a tiny deterministic test fixture (no research weights)
