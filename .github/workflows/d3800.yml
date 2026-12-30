@@ -1,0 +1,70 @@
+name: D3800 end-to-end
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/d3800.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      PIP_NO_CACHE_DIR: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU PyTorch and bootstrap the public CLI
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python run.py --help
+      - name: Verify all inputs and scoring
+        run: .venv/bin/python check.py
+      - name: Build a tiny deterministic test fixture (no research weights)
+        run: |
+          .venv/bin/python - <<'PY'
+          import torch
+          from tokenizers import Tokenizer, models, pre_tokenizers, decoders
+          from transformers import LlamaConfig, LlamaForCausalLM, PreTrainedTokenizerFast
+          torch.manual_seed(42)
+          vocab = ['<eos>', '<bos>', '<unk>'] + sorted(pre_tokenizers.ByteLevel.alphabet())
+          t = Tokenizer(models.BPE({s:i for i,s in enumerate(vocab)}, [], unk_token='<unk>'))
+          t.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
+          t.decoder = decoders.ByteLevel()
+          tok = PreTrainedTokenizerFast(tokenizer_object=t, bos_token='<bos>', eos_token='<eos>', unk_token='<unk>')
+          tok.save_pretrained('fixture')
+          model = LlamaForCausalLM(LlamaConfig(vocab_size=len(tok),hidden_size=16,intermediate_size=32,num_hidden_layers=1,num_attention_heads=2,num_key_value_heads=2,max_position_embeddings=32768,bos_token_id=1,eos_token_id=0,tie_word_embeddings=False))
+          # Fast termination for infrastructure testing only.
+          model.lm_head.weight.data.zero_()
+          model.save_pretrained('fixture')
+          PY
+      - name: Exercise Docker and all three formats on eight examples
+        run: python run.py --model fixture --quantization all --smoke
+      - name: Process all 3800 items with Docker grading (BF16)
+        run: python run.py --model fixture --quantization bf16
+      - name: Check delivery archives without publishing scores
+        run: |
+          .venv/bin/python - <<'PY'
+          import json, zipfile, pathlib, csv
+          root = pathlib.Path('results')
+          with zipfile.ZipFile(next(root.glob('D3800-SMOKE-*-all.zip'))) as z:
+              assert not z.testzip() and len(z.namelist()) == 12
+          with zipfile.ZipFile(next(root.glob('*/FULL-*.zip'))) as z:
+              assert not z.testzip() and z.read('report.pdf').startswith(b'%PDF')
+              rows = list(map(json.loads, z.read('predictions.jsonl').splitlines()))
+              assert len(rows) == len({r['id'] for r in rows}) == 3800
+              assert len({r['task'] for r in rows}) == 8
+              assert all(r['score'] is not None for r in rows)
+              assert sum('test' in r for r in rows) == 300
+              assert len(list(csv.DictReader(z.read('scores.csv').decode().splitlines()))) == 10
+          print('Verified 3800 items, 8 tasks, 300 isolated code tests and delivery archives.')
+          PY
