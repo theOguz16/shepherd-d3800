@@ -1,0 +1,5 @@
+torch>=2.6,<3
+transformers>=5,<6
+pyarrow>=18
+reportlab>=4,<5
+sentencepiece>=0.2

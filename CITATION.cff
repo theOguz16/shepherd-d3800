@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Please cite this evaluation tool and the original datasets used in your study."
+title: "SHEPHERD D3800"
+version: "1.0.0"
+type: software
+authors:
+  - name: "theOguz16"
+repository-code: "https://github.com/theOguz16/shepherd-d3800"

@@ -1,0 +1,15 @@
+*
+!/.gitignore
+!/README.md
+!/CITATION.cff
+!/protocol.md
+!/requirements.txt
+!/index.jsonl
+!/manifest.json
+!/benchmark.py
+!/check.py
+!/engine.py
+!/isolated.py
+!/panel.py
+!/prompts.py
+!/run.py
