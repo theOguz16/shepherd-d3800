@@ -80,4 +80,8 @@ openai/gsm8k, google-research-datasets/mbpp ve openai/openai_humaneval depoları
 
 ## Doğrulama durumu
 
-Panel kimliği ve kısa yerel deneme doğrulandı. Temiz kurulumda Docker dahil tam değerlendirme henüz doğrulanmadı.
+[GitHub Actions doğrulaması](https://github.com/theOguz16/shepherd-d3800/actions/runs/52750638238) temiz Ubuntu ortamında geçti. Sentetik modelle BF16 modunda 3.800 girdi, sekiz görev, 300 izole kod testi ve teslim arşivleri kontrol edildi. BF16, INT8 ve INT4 için ayrıca görev başına birer örnek çalıştırıldı.
+
+Test modeli üretimi hemen sonlandırır. Bu koşu gerçek model başarısını, uzun yanıt üretimini veya INT8 ve INT4 ile tam paneli doğrulamaz. Sonuç dosyaları yayımlanmaz.
+
+Yazma yetkisi olanlar Actions → D3800 end-to-end → Run workflow ile testi tekrarlayabilir.
