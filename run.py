@@ -13,7 +13,8 @@ marker = env/'d3800-installed'
 if sys.version_info < (3,10):
     sys.exit('Use Python 3.10+ (recommended 3.12)')
 if not python.exists() or not marker.exists() or marker.read_bytes()!=deps:
-    venv.create(env,with_pip=True)
+    if not python.exists():
+        venv.create(env,with_pip=True)
     subprocess.run([python,'-m','pip','install','-r',root/'requirements.txt'],check=True)
     marker.write_bytes(deps)
 sys.exit(subprocess.call([python,'-u',root/'benchmark.py',*sys.argv[1:]]))
